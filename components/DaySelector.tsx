@@ -99,6 +99,7 @@ export default function DaySelector({ days, selectedDay, nextDay, matchCountByDa
               ref={isActive ? activeMonthRef : undefined}
               onClick={() => selectMonth(monthDays)}
               aria-pressed={isActive}
+              title={`${monthDays.length} ${monthDays.length === 1 ? "Spieltag" : "Spieltage"}`}
               style={{
                 ...buttonStyle,
                 padding: "6px 14px",
@@ -108,7 +109,7 @@ export default function DaySelector({ days, selectedDay, nextDay, matchCountByDa
                 color: isActive ? "#0f172a" : color,
               }}
             >
-              {label}
+              {label} ({monthDays.length})
             </button>
           );
         })}
