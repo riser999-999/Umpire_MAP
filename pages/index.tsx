@@ -7,6 +7,9 @@ import DaySelector from "../components/DaySelector";
 
 const MapView = dynamic(() => import("../components/MapView"), { ssr: false });
 
+// Matches from earlier seasons stay in the database but are not shown.
+const FIRST_VISIBLE_SEASON = 2027;
+
 type MatchWithLeague = Match & { leagueName: string; leagueId: string };
 
 function getDayKey(dateStr: string): string {
@@ -34,7 +37,8 @@ export default function HomePage() {
         if (headerValue) setLastUpdated(headerValue);
         return r.json();
       })
-      .then((data: MatchWithLeague[]) => {
+      .then((allMatches: MatchWithLeague[]) => {
+        const data = allMatches.filter((m) => Number(getDayKey(m.time).slice(-4)) >= FIRST_VISIBLE_SEASON);
         setMatches(data);
         setLoading(false);
 
@@ -109,7 +113,7 @@ export default function HomePage() {
               ⚾ UMPIRE MAP
             </h1>
             <p style={{ fontSize: "12px", color: "#64748b", marginTop: "2px" }}>
-              Spielorte Saison {selectedDay ? parseDate(selectedDay).getFullYear() : new Date().getFullYear()}
+              Spielorte{selectedDay && ` Saison ${getDayKey(selectedDay).slice(-4)}`}
             </p>
             {lastUpdated && (
               <p style={{ fontSize: "12px", color: "#64748b", marginTop: "2px" }}>
