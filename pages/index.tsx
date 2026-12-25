@@ -13,28 +13,10 @@ function getDayKey(dateStr: string): string {
   return dayKey(parseDate(dateStr));
 }
 
-function selectDefaultDay(days: string[]): string | null {
-  if (!days.length) return null;
-  
-  // Get current date in Europe/Berlin timezone
-  const nowBerlin = new Date().toLocaleDateString("de-DE", {
-    timeZone: "Europe/Berlin",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  });
-  
-  // Find today's matches
-  const todayMatches = days.filter((d) => getDayKey(d) === nowBerlin);
-  if (todayMatches.length) return todayMatches[0];
-  
-  // If no today, find future matches
+function findNextMatchDay(days: string[]): string | null {
   const now = new Date();
-  const future = days.filter((d) => parseDate(d) >= now);
-  if (future.length) return future[0];
-  
-  // Otherwise return the last day
-  return days[days.length - 1];
+  const today = dayKey(now);
+  return days.find((d) => getDayKey(d) === today || parseDate(d) >= now) ?? null;
 }
 
 export default function HomePage() {
@@ -66,8 +48,7 @@ export default function HomePage() {
           .sort(([, a], [, b]) => parseDate(a).getTime() - parseDate(b).getTime())
           .map(([, time]) => time);
 
-        const defaultDay = selectDefaultDay(sortedDays);
-        setSelectedDay(defaultDay);
+        setSelectedDay(findNextMatchDay(sortedDays) ?? sortedDays[sortedDays.length - 1] ?? null);
       })
       .catch((err) => {
         console.error(err);
@@ -97,6 +78,8 @@ export default function HomePage() {
     return { sortedDays, matchCountByDay };
   }, [matches]);
 
+  const nextDay = useMemo(() => findNextMatchDay(sortedDays), [sortedDays]);
+
   return (
     <>
       <Head>
@@ -116,17 +99,50 @@ export default function HomePage() {
           backgroundColor: "#0f172a",
           borderBottom: "1px solid #1e293b",
           flexShrink: 0,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: "12px",
         }}>
-          <h1 style={{ fontSize: "20px", fontWeight: 800, color: "#f1f5f9", letterSpacing: "-0.5px" }}>
-            ⚾ UMPIRE MAP
-          </h1>
-          <p style={{ fontSize: "12px", color: "#64748b", marginTop: "2px" }}>
-            Spielorte Saison {selectedDay ? parseDate(selectedDay).getFullYear() : new Date().getFullYear()}
-          </p>
-          {lastUpdated && (
+          <div>
+            <h1 style={{ fontSize: "20px", fontWeight: 800, color: "#f1f5f9", letterSpacing: "-0.5px" }}>
+              ⚾ UMPIRE MAP
+            </h1>
             <p style={{ fontSize: "12px", color: "#64748b", marginTop: "2px" }}>
-              Aktualisiert: {formatDate(lastUpdated)} {formatTime(lastUpdated)} Uhr
+              Spielorte Saison {selectedDay ? parseDate(selectedDay).getFullYear() : new Date().getFullYear()}
             </p>
+            {lastUpdated && (
+              <p style={{ fontSize: "12px", color: "#64748b", marginTop: "2px" }}>
+                Aktualisiert: {formatDate(lastUpdated)} {formatTime(lastUpdated)} Uhr
+              </p>
+            )}
+          </div>
+          {nextDay && (
+            <button
+              onClick={() => setSelectedDay(nextDay)}
+              aria-pressed={nextDay === selectedDay}
+              style={{
+                flexShrink: 0,
+                padding: "8px 12px",
+                borderRadius: "8px",
+                border: "1px solid #3b82f6",
+                cursor: "pointer",
+                textAlign: "left",
+                fontFamily: "inherit",
+                backgroundColor: nextDay === selectedDay ? "#2563eb" : "transparent",
+                color: "#ffffff",
+              }}
+            >
+              <span style={{ display: "block", fontSize: "11px", color: nextDay === selectedDay ? "#dbeafe" : "#93c5fd" }}>
+                Nächster Spieltag
+              </span>
+              <span style={{ display: "block", fontSize: "13px", fontWeight: 700, whiteSpace: "nowrap" }}>
+                {formatDate(nextDay)}
+              </span>
+              <span style={{ display: "block", fontSize: "11px", color: nextDay === selectedDay ? "#dbeafe" : "#94a3b8" }}>
+                {matchCountByDay[nextDay]} {matchCountByDay[nextDay] === 1 ? "Spiel" : "Spiele"}
+              </span>
+            </button>
           )}
         </header>
 
@@ -135,6 +151,7 @@ export default function HomePage() {
           <DaySelector
             days={sortedDays}
             selectedDay={selectedDay}
+            nextDay={nextDay}
             matchCountByDay={matchCountByDay}
             onSelect={setSelectedDay}
           />

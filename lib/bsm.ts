@@ -75,6 +75,11 @@ export function dayKey(date: Date): string {
   return dayKeyFormatter.format(date);
 }
 
+// Calendar-month key "MM.YYYY" (Europe/Berlin).
+export function monthKey(date: Date): string {
+  return dayKey(date).slice(3);
+}
+
 export async function discoverLeagues(): Promise<{ id: string; name: string; url: string; acronym: string; classification: string }[]> {
   if (!API_KEY) {
     console.error("BSM_API_KEY is not set!");
