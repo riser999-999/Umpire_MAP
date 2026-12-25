@@ -121,7 +121,7 @@ export default function HomePage() {
             ⚾ UMPIRE MAP
           </h1>
           <p style={{ fontSize: "12px", color: "#64748b", marginTop: "2px" }}>
-            Spielorte Saison 2026
+            Spielorte Saison {selectedDay ? parseDate(selectedDay).getFullYear() : new Date().getFullYear()}
           </p>
           {lastUpdated && (
             <p style={{ fontSize: "12px", color: "#64748b", marginTop: "2px" }}>

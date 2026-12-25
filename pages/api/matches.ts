@@ -6,10 +6,7 @@ const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY! // Anon-Key, read-only dank RLS-Policy
 );
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
-  const { data, error } = await supabase
-    .from("matches")
-    .select(`
+const MATCH_COLUMNS = `
       id,
       match_id,
       time,
@@ -25,8 +22,29 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       leagueName:league_name,
       leagueInfo:leagues(name, acronym, classification),
       field:venues(name, street, postal_code, city, lat, lng)
-    `)
-    .order("time", { ascending: true });
+    `;
+
+// Supabase/PostgREST liefert pro Anfrage hoechstens 1000 Zeilen.
+// Deshalb seitenweise laden, bis alle Spiele da sind.
+const PAGE_SIZE = 1000;
+
+async function loadAllMatches() {
+  const all: any[] = [];
+  for (let from = 0; ; from += PAGE_SIZE) {
+    const { data, error } = await supabase
+      .from("matches")
+      .select(MATCH_COLUMNS)
+      .order("time", { ascending: true })
+      .order("id", { ascending: true })
+      .range(from, from + PAGE_SIZE - 1);
+    if (error) return { data: null, error };
+    all.push(...(data ?? []));
+    if (!data || data.length < PAGE_SIZE) return { data: all, error: null };
+  }
+}
+
+export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  const { data, error } = await loadAllMatches();
 
   if (error) {
     console.error(error);
