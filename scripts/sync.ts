@@ -12,6 +12,22 @@ function addressKey(field?: Match["field"]): string | null {
   return `${field.street}, ${field.postal_code} ${field.city}`.trim();
 }
 
+// BSM liefert zu jeder Einteilung auch Wohnort, PLZ und Lizenzdaten der Person.
+// Die Datenbank ist oeffentlich lesbar, daher nur speichern, was angezeigt wird.
+function publicAssignment(a: Match["umpire_assignments"][number]) {
+  return {
+    assignment_type: a.assignment_type,
+    crew_chief: a.crew_chief,
+    license: {
+      level: a.license.level,
+      person: {
+        first_name: a.license.person.first_name,
+        last_name: a.license.person.last_name,
+      },
+    },
+  };
+}
+
 async function geocode(address: string): Promise<{ lat: number; lng: number } | null> {
   const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(
     address
@@ -120,7 +136,7 @@ async function main() {
       league_id: m.leagueId,
       league_name: m.leagueName,
       venue_id: venue?.id ?? null,
-      umpire_assignments: m.umpire_assignments ?? [],
+      umpire_assignments: (m.umpire_assignments ?? []).map(publicAssignment),
       updated_at: new Date().toISOString(),
     };
   });
