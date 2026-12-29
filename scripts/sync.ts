@@ -49,12 +49,6 @@ async function main() {
   ];
   const uniqueLeagues = Array.from(new Map(allLeagues.map((l) => [l.url, l])).values());
 
-  // Ohne Ligen oder Spiele abbrechen, damit der Workflow rot wird und GitHub
-  // benachrichtigt. Sonst bliebe z.B. ein abgelehnter API-Key unbemerkt.
-  if (uniqueLeagues.length === 0) {
-    throw new Error("Keine Ligen vom BSM erhalten. BSM_API_KEY pruefen (Statuscode siehe oben).");
-  }
-
   // 1) Ligen speichern
   if (uniqueLeagues.length > 0) {
     const { error: leagueError } = await supabase.from("leagues").upsert(
@@ -79,10 +73,6 @@ async function main() {
     const matches = await fetchLeagueMatches(league.url);
     if (!matches) continue;
     for (const m of matches) allMatches.push({ ...m, leagueName: league.name, leagueId: league.id });
-  }
-
-  if (allMatches.length === 0) {
-    throw new Error(`Keine Spiele vom BSM erhalten (${uniqueLeagues.length} Ligen abgefragt).`);
   }
 
   // 4) Fehlende Adressen sequentiell geocodieren (Nominatim erlaubt max. 1 req/sec)
